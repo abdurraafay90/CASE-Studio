@@ -1,0 +1,41 @@
+# Rust / Cargo
+/target
+**/target
+
+# Node / Frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.tsbuildinfo
+
+# Tauri build artifacts
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/schemas/
+*.msi
+*.nsis
+*.AppImage
+*.deb
+*.dmg
+
+# Models & local runtime state
+*.gguf
+*.gguf.part
+*.bin
+*.part
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets & environment
+.env
+.env.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

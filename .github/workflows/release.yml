@@ -1,0 +1,92 @@
+name: Release Case Studio
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+            cli_cmd: cargo build --release -p case-cli
+            cli_bin: target/release/case.exe
+            cli_asset: case-windows-x64.exe
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+            cli_cmd: cargo build --release -p case-cli --target aarch64-apple-darwin
+            cli_bin: target/aarch64-apple-darwin/release/case
+            cli_asset: case-macos-arm64
+          - platform: ubuntu-22.04
+            args: ""
+            cli_cmd: cargo build --release -p case-cli
+            cli_bin: target/release/case
+            cli_asset: case-linux-x64
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install Linux Tauri dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: npm --prefix apps/desktop ci
+
+      - name: Build and publish Tauri installers
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "Case Studio ${{ github.ref_name }}"
+          releaseBody: |
+            Download the installer for your OS below — no Rust, Node.js, or C++ toolchain required.
+
+            - **Windows**: `Case_*_x64-setup.exe` (recommended 1-click installer) or `.msi`
+            - **macOS**: `.dmg`
+            - **Linux**: `.AppImage` or `.deb`
+            - **CLI**: standalone `case` binary attached below
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+
+      - name: Build standalone case CLI binary
+        run: ${{ matrix.cli_cmd }}
+
+      - name: Upload standalone CLI binary to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "${{ matrix.cli_bin }}" "${{ matrix.cli_asset }}"
+          gh release upload "${{ github.ref_name }}" "${{ matrix.cli_asset }}" --clobber
