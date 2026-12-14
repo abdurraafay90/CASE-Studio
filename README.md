@@ -2,6 +2,8 @@
 
 **Privacy-first local LLM desktop studio, daemon, and CLI** powered by `llama.cpp` — with OpenAI (`/v1/*`) and Ollama (`/api/*`) API compatibility and a true **1-click zero-internet Offline Mode**.
 
+![Case Studio — Local LLM Desktop Workspace](docs/chat-studio.png)
+
 ---
 
 ## Download & Install (No Rust, Node.js, or C++ Required)
@@ -35,6 +37,8 @@ What Case Studio guarantees:
   - Local `config.json`, SQLite chat history, and `.gguf` weights stay strictly on your machine.
   - Hugging Face tokens (`hf_token`) are write-only in the HTTP API (`null` on `GET`/`PATCH /internal/settings`).
   - Mutating `/internal/*` routes enforce strict `Origin` + `application/json` CSRF checks, and binding non-loopback addresses (`0.0.0.0`, LAN IPs) is refused unless `CASE_API_KEY` authentication is set.
+
+![Case Studio — Privacy & Offline Mode (Zero Internet Access)](docs/offline-mode.png)
 
 ---
 
